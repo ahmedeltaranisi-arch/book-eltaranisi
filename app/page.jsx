@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import BookCoverArt from "../components/book-cover.jsx";
 import { BOOKS, CATEGORIES } from "../lib/books.js";
 
 const STORAGE_KEY = "eltaranisi-saved-books";
+const PAGE_SIZE = 24;
 
 function arabicNumber(value) {
   return new Intl.NumberFormat("ar-EG", { useGrouping: false }).format(value);
 }
 
 function normalizeArabic(value) {
-  return value
+  return String(value || "")
     .toLocaleLowerCase("ar")
     .normalize("NFKD")
     .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
@@ -21,6 +23,7 @@ function normalizeArabic(value) {
     .replace(/ؤ/g, "و")
     .replace(/ئ/g, "ي")
     .replace(/ـ/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -37,57 +40,88 @@ function BrandMark() {
   );
 }
 
-function ArrowIcon({ down = false }) {
+function SearchIcon() {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className={down ? "arrow-icon arrow-down" : "arrow-icon"}>
-      {down ? <path d="M10 4v12M5.5 11.5 10 16l4.5-4.5" /> : <path d="M5 15 15 5M6 5h9v9" />}
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="10.8" cy="10.8" r="6.8" />
+      <path d="m16 16 4.5 4.5" />
     </svg>
   );
 }
 
 function BookmarkIcon({ filled = false }) {
   return (
-    <svg viewBox="0 0 18 18" aria-hidden="true" className="bookmark-icon">
+    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
       <path d="M4.5 3.5h9v12l-4.5-2.8-4.5 2.8v-12Z" fill={filled ? "currentColor" : "none"} />
     </svg>
   );
 }
 
+function ArrowIcon({ direction = "left" }) {
+  const path = direction === "down" ? "M10 3v13m-5-5 5 5 5-5" : "M16 10H4m5-5-5 5 5 5";
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M16.2 12.2A6.9 6.9 0 0 1 7.8 3.8a7.4 7.4 0 1 0 8.4 8.4Z" />
+      <path d="m13.7 3 .5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5.5-1.3Z" />
+    </svg>
+  );
+}
+
 function BookCard({ book, isSaved, onToggleSave }) {
+  const isAvailable = Boolean(book.fileUrl);
+
   return (
     <article className="book-card">
-      <Link className="book-card-main" href={`/books/${book.id}`} aria-label={`افتح صفحة كتاب ${book.title}`}>
-        <div className={`book-cover ${book.cover}`} aria-hidden="true">
-          <span className="cover-index">{book.symbol}</span>
-          <span className="cover-kicker">الطرانيسي للكتب</span>
-          <span className="cover-title">{book.title}</span>
-          <span className="cover-rule" />
-          <span className="cover-author">{book.author || "بيانات المؤلف غير متاحة"}</span>
-          <span className="cover-orbit" />
+      <div className="book-card-cover-wrap">
+        <Link className="book-card-cover-link" href={`/books/${book.id}`} aria-label={`افتح صفحة ${book.title}`}>
+          <BookCoverArt book={book} />
+        </Link>
+        <span className="file-format-badge">{book.fileType === "zip" ? "ZIP" : "PDF"}</span>
+        <button
+          className={`save-button${isSaved ? " is-saved" : ""}`}
+          type="button"
+          aria-label={`${isSaved ? "إزالة من" : "إضافة إلى"} محفوظاتي: ${book.title}`}
+          aria-pressed={isSaved}
+          onClick={() => onToggleSave(book.id)}
+        >
+          <BookmarkIcon filled={isSaved} />
+        </button>
+      </div>
+
+      <div className="book-card-content">
+        <div className="book-card-meta">
+          <span className="book-category-pill">{book.category}</span>
+          <span className="book-size">{book.label.replace(/^PDF\s*·\s*|^ZIP\s*·\s*/i, "")}</span>
         </div>
-        <div className="book-details">
-          <div className="book-meta">
-            <span className="book-category">{book.category}</span>
-            <span className="book-label">{book.label}</span>
-          </div>
+        <Link className="book-title-link" href={`/books/${book.id}`}>
           <h3>{book.title}</h3>
-          <p className="book-author">{book.author ? `بقلم ${book.author}` : "بيانات المؤلف غير متاحة"}</p>
-          <p className="book-description">{book.description}</p>
-          <span className="book-link">
-            <span>عرض تفاصيل الكتاب</span>
+        </Link>
+        <p className="book-author-line">{book.author ? `بقلم ${book.author}` : "بيانات المؤلف غير متاحة"}</p>
+
+        <div className="book-card-footer">
+          <Link className="details-link" href={`/books/${book.id}`}>
+            <span>تفاصيل الكتاب</span>
             <ArrowIcon />
-          </span>
+          </Link>
+          {isAvailable ? (
+            <a className="quick-download" href={book.fileUrl} download aria-label={`تنزيل ${book.title}`}>
+              تنزيل
+            </a>
+          ) : (
+            <span className="file-unavailable" title="ملف الكتاب الأصلي غير مرفق">
+              غير متاح
+            </span>
+          )}
         </div>
-      </Link>
-      <button
-        className={`save-button${isSaved ? " is-saved" : ""}`}
-        type="button"
-        aria-label={`${isSaved ? "إزالة من" : "إضافة إلى"} محفوظاتي: ${book.title}`}
-        aria-pressed={isSaved}
-        onClick={() => onToggleSave(book.id)}
-      >
-        <BookmarkIcon filled={isSaved} />
-      </button>
+      </div>
     </article>
   );
 }
@@ -97,13 +131,13 @@ export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState("الكل");
   const [view, setView] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
-  const [visibleCount, setVisibleCount] = useState(30);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [savedIds, setSavedIds] = useState([]);
   const [storageReady, setStorageReady] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const searchRef = useRef(null);
   const toastTimer = useRef(null);
+  const availableCount = BOOKS.filter((book) => Boolean(book.fileUrl)).length;
 
   useEffect(() => {
     try {
@@ -127,6 +161,10 @@ export default function HomePage() {
   }, [savedIds, storageReady]);
 
   useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [activeCategory, query, sortBy, view]);
+
+  useEffect(() => {
     const handleShortcut = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -141,38 +179,34 @@ export default function HomePage() {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
   }, []);
 
-  useEffect(() => {
-    setVisibleCount(30);
-  }, [activeCategory, query, sortBy, view]);
-
   const visibleBooks = useMemo(() => {
     const normalizedQuery = normalizeArabic(query);
     let result = BOOKS.filter((book) => {
       const matchesCategory = activeCategory === "الكل" || book.category === activeCategory;
       const matchesView = view !== "saved" || savedIds.includes(book.id);
-      const searchableText = normalizeArabic(`${book.title} ${book.author || ""} ${book.category} ${book.label} ${book.description}`);
-      const matchesQuery = !normalizedQuery || searchableText.includes(normalizedQuery);
+      const searchText = normalizeArabic(`${book.title} ${book.author || ""} ${book.category} ${book.label} ${book.description} ${book.fileName || ""}`);
+      const matchesQuery = !normalizedQuery || searchText.includes(normalizedQuery);
       return matchesCategory && matchesView && matchesQuery;
     });
 
     if (sortBy === "title") {
       result = [...result].sort((first, second) => first.title.localeCompare(second.title, "ar-EG"));
-    } else if (sortBy === "author") {
-      result = [...result].sort((first, second) => (first.author || "").localeCompare(second.author || "", "ar-EG"));
+    } else if (sortBy === "size") {
+      result = [...result].sort((first, second) => (second.fileSizeBytes || 0) - (first.fileSizeBytes || 0));
     }
     return result;
   }, [activeCategory, query, savedIds, sortBy, view]);
 
+  const displayedBooks = visibleBooks.slice(0, visibleCount);
+  const remainingBooks = Math.max(visibleBooks.length - displayedBooks.length, 0);
   const hasFilters = Boolean(query.trim()) || activeCategory !== "الكل" || view === "saved";
   const summaryLabel = query.trim()
     ? `نتائج «${query.trim()}»`
     : view === "saved"
-      ? "محفوظاتي"
+      ? "قائمة محفوظاتي"
       : activeCategory === "الكل"
-        ? "كل الكتب"
+        ? "كل العناوين"
         : activeCategory;
-  const displayedBooks = visibleBooks.slice(0, visibleCount);
-  const remainingBooks = Math.max(visibleBooks.length - displayedBooks.length, 0);
 
   function showToast(message) {
     setToast(message);
@@ -193,227 +227,173 @@ export default function HomePage() {
     setView("all");
   }
 
-  function closeMenu() {
-    setMenuOpen(false);
-  }
-
   return (
     <>
       <a className="skip-link" href="#main">انتقل إلى المحتوى</a>
-
       <header className="site-header">
-        <div className="shell nav-shell">
+        <div className="shell header-inner">
           <a className="brand" href="#home" aria-label="الطرانيسي للكتب — الصفحة الرئيسية">
             <BrandMark />
             <span className="brand-copy">
               <span className="brand-name"><strong>الطرانيسي</strong> للكتب</span>
-              <span className="brand-tagline">كتابٌ يرافق الرحلة</span>
+              <span className="brand-tagline">مساحة هادئة للقراءة</span>
             </span>
           </a>
 
-          <button
-            className={`menu-toggle${menuOpen ? " is-open" : ""}`}
-            type="button"
-            aria-label={menuOpen ? "أغلق القائمة" : "افتح القائمة"}
-            aria-expanded={menuOpen}
-            aria-controls="main-nav"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span />
-            <span />
-          </button>
-
-          <nav className={`main-nav${menuOpen ? " is-open" : ""}`} id="main-nav" aria-label="القائمة الرئيسية">
-            <a href="#library" onClick={closeMenu}>المكتبة</a>
-            <a href="#about" onClick={closeMenu}>عن المكتبة</a>
+          <nav className="site-nav" aria-label="القائمة الرئيسية">
+            <a href="#catalog">الفهرس</a>
+            <a href="#about">عن المكتبة</a>
           </nav>
 
-          <a className="button button-small button-ink header-cta" href="#library">
-            <span>تصفّح الكتب</span>
-            <ArrowIcon down />
-          </a>
+          <div className="header-actions">
+            <span className="theme-indicator"><MoonIcon /><span>الوضع الداكن</span></span>
+            <a className="header-cta" href="#catalog">استكشف الكتب <ArrowIcon /></a>
+          </div>
         </div>
       </header>
 
       <main id="main">
-        <section className="hero" id="home" aria-labelledby="hero-title">
-          <div className="shell hero-layout">
+        <section className="hero-section" id="home" aria-labelledby="hero-title">
+          <div className="hero-glow hero-glow-one" aria-hidden="true" />
+          <div className="hero-glow hero-glow-two" aria-hidden="true" />
+          <div className="shell hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow"><span className="eyebrow-dot" /> مكتبةٌ على مقاس رحلتك</p>
-              <h1 id="hero-title">
-                <span>افتح صفحةً،</span>
-                <span>واكتشف <span className="title-accent">عالمًا.</span></span>
-              </h1>
-              <p className="hero-description">
-                ابحث بين العناوين، افتح صفحة كتابك، ثم اقرأه مباشرةً أو نزّله لتصحب كلماتِه أينما ذهبت.
-              </p>
-              <div className="hero-actions">
-                <a className="button button-ink" href="#library">
-                  <span>تصفّح المكتبة</span>
-                  <ArrowIcon down />
-                </a>
-                <a className="text-link" href="#about">عن المكتبة <span aria-hidden="true">←</span></a>
+              <p className="eyebrow"><span className="eyebrow-dot" /> مكتبة الطرانيسي الرقمية</p>
+              <h1 id="hero-title">كتابك القادم،<br /><span>في مكانه.</span></h1>
+              <p className="hero-description">تصفّح الفهرس بهدوء، ابحث عن عنوانك، وافتح صفحة مستقلة لكل كتاب.</p>
+              <div className="hero-stats" aria-label="إحصاءات الفهرس">
+                <div className="hero-stat"><strong>{arabicNumber(BOOKS.length)}</strong><span>عنوانًا في الفهرس</span></div>
+                <span className="stat-divider" aria-hidden="true" />
+                <div className="hero-stat"><strong>{arabicNumber(availableCount)}</strong><span>ملفات جاهزة الآن</span></div>
               </div>
-              <div className="hero-caption">
-                <span className="caption-rule" />
-                <span>«كتابٌ جيّد، ووقتٌ يخصّك.»</span>
-              </div>
+              <a className="button button-primary hero-button" href="#catalog">
+                <span>ابدأ التصفّح</span>
+                <ArrowIcon direction="down" />
+              </a>
             </div>
 
-            <div className="hero-art" role="img" aria-label="رسم تجريدي لكتابين على رف هادئ">
-              <div className="art-orbit orbit-one" />
-              <div className="art-orbit orbit-two" />
-              <span className="art-spark spark-one">✳</span>
-              <span className="art-spark spark-two">✳</span>
-              <span className="art-spark spark-three">·</span>
-              <div className="art-path" />
-              <div className="art-book book-back">
-                <span className="book-art-kicker">على مهل</span>
-                <span className="book-art-title">مسافة<br />من حكاية</span>
-                <span className="book-art-line" />
-                <span className="book-art-foot">الطرانيسي للكتب</span>
-              </div>
-              <div className="art-book book-front">
-                <span className="book-art-kicker">كتابٌ يرافق الرحلة</span>
-                <span className="book-art-title">اقرأ<br /><em>ثمّ امضِ</em></span>
-                <span className="book-art-flower" aria-hidden="true">✳</span>
-                <span className="book-art-foot">الطرانيسي للكتب</span>
-              </div>
-              <div className="art-note">
-                <span className="art-note-icon" aria-hidden="true">✦</span>
-                <span>عالمٌ كامل<br />بين الغلافين</span>
-              </div>
-              <span className="art-side-note">حكايةٌ • فكرةٌ • أثر</span>
+            <div className="hero-art" aria-label="أغلفة فنية توضيحية من الفهرس">
+              <div className="hero-art-halo" aria-hidden="true" />
+              <div className="hero-cover hero-cover-back"><BookCoverArt book={BOOKS[1]} /></div>
+              <div className="hero-cover hero-cover-side"><BookCoverArt book={BOOKS[2]} /></div>
+              <div className="hero-cover hero-cover-front"><BookCoverArt book={BOOKS[0]} /></div>
+              <div className="hero-art-caption"><span className="status-dot" /> أغلفة فنية توضيحية</div>
             </div>
           </div>
-          <div className="hero-bottom-line" aria-hidden="true" />
         </section>
 
-        <section className="library-section section-space" id="library" aria-labelledby="library-title">
+        <section className="catalog-section" id="catalog" aria-labelledby="catalog-title">
           <div className="shell">
-            <div className="section-heading library-heading">
+            <div className="catalog-heading">
               <div>
-                <p className="eyebrow"><span className="eyebrow-dot" /> ابدأ من هنا</p>
-                <h2 id="library-title">رفوفٌ تنتظر <span>خطوتك.</span></h2>
-                <p className="section-intro">ابحث بالعنوان أو الكاتب، ثم افتح صفحة الكتاب للقراءة أو التنزيل.</p>
+                <p className="eyebrow"><span className="eyebrow-dot" /> رفوف المكتبة</p>
+                <h2 id="catalog-title">اختر ما <span>يلفتك.</span></h2>
+                <p className="catalog-subtitle">استخدم البحث أو التصنيفات للوصول إلى العنوان الذي تريده.</p>
               </div>
-              <div className="library-count" aria-live="polite">
-                <span className="count-number">{arabicNumber(BOOKS.length).padStart(2, "٠")}</span>
-                <span>عنوانًا<br />في الفهرس</span>
-              </div>
+              <div className="catalog-total"><strong>{arabicNumber(BOOKS.length)}</strong><span>عنوانًا<br />في الفهرس</span></div>
             </div>
 
-            <div className="preview-notice" role="note">
-              <span className="notice-icon" aria-hidden="true">i</span>
-              <p><strong>الفهرس مستورد:</strong> يضم {arabicNumber(BOOKS.length)} سجلًّا بعد إزالة التكرارات المطابقة من التصدير. ملفات الكتب نفسها غير مرفقة هنا، لذلك ستُفعّل القراءة والتنزيل بعد إضافة الملفات الفعلية.</p>
+            <div className="availability-banner" role="note">
+              <span className="availability-icon" aria-hidden="true">i</span>
+              <div className="availability-copy">
+                <strong>ملفات الكتب الأصلية غير مرفقة حتى الآن</strong>
+                <p>التصدير المتاح يضم بيانات العناوين فقط؛ لذلك القراءة والتنزيل لا يتفعّلان إلا بعد إضافة ملفات PDF وZIP الأصلية.</p>
+              </div>
+              <span className="availability-count">{arabicNumber(availableCount)} / {arabicNumber(BOOKS.length)} متاح</span>
             </div>
 
-            <div className="catalog-toolbar">
+            <div className="catalog-tools">
               <label className="search-box" htmlFor="book-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+                <SearchIcon />
                 <input
                   ref={searchRef}
                   id="book-search"
                   type="search"
-                  placeholder="ابحث عن كتاب أو كاتب..."
+                  placeholder="ابحث بالعنوان أو اسم الملف..."
                   autoComplete="off"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 <kbd>Ctrl K</kbd>
               </label>
+
               <label className="sort-box" htmlFor="book-sort">
-                <span>ترتيب حسب</span>
-                <select id="book-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="ترتيب الكتب">
-                  <option value="featured">الاختيار المميّز</option>
+                <span>ترتيب</span>
+                <select id="book-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="ترتيب العناوين">
+                  <option value="featured">الأصلية</option>
                   <option value="title">العنوان: أ–ي</option>
-                  <option value="author">اسم الكاتب: أ–ي</option>
+                  <option value="size">حجم الملف</option>
                 </select>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
               </label>
-            </div>
 
-            <div className="catalog-controls">
-              <div className="filter-list" role="group" aria-label="تصفية حسب النوع">
-                {CATEGORIES.map((category) => (
-                  <button
-                    className={`filter-button${activeCategory === category ? " is-active" : ""}`}
-                    type="button"
-                    key={category}
-                    aria-pressed={activeCategory === category}
-                    onClick={() => setActiveCategory(category)}
-                  >
-                    {category}
-                  </button>
-                ))}
-              </div>
-              <div className="view-switch" role="group" aria-label="عرض الكتب">
+              <div className="view-switch" role="group" aria-label="عرض العناوين">
                 <button className={`view-button${view === "all" ? " is-active" : ""}`} type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
-                  كل الكتب <span>{arabicNumber(BOOKS.length)}</span>
+                  الكل <span>{arabicNumber(BOOKS.length)}</span>
                 </button>
                 <button className={`view-button${view === "saved" ? " is-active" : ""}`} type="button" aria-pressed={view === "saved"} onClick={() => setView("saved")}>
-                  <BookmarkIcon /> محفوظاتي <span>{arabicNumber(savedIds.length)}</span>
+                  <BookmarkIcon filled /> محفوظاتي <span>{arabicNumber(savedIds.length)}</span>
                 </button>
               </div>
+            </div>
+
+            <div className="filter-list" role="group" aria-label="تصفية حسب التصنيف">
+              {CATEGORIES.map((category) => (
+                <button
+                  className={`filter-button${activeCategory === category ? " is-active" : ""}`}
+                  type="button"
+                  key={category}
+                  aria-pressed={activeCategory === category}
+                  onClick={() => setActiveCategory(category)}
+                >
+                  {category}
+                </button>
+              ))}
             </div>
 
             <div className="results-row">
-              <p aria-live="polite">{summaryLabel} <span>·</span> {arabicNumber(visibleBooks.length)} {visibleBooks.length === 1 ? "عنوان" : "عناوين"}</p>
-              <button className="clear-filters" type="button" hidden={!hasFilters} onClick={clearFilters}>
-                مسح البحث والتصفية <span aria-hidden="true">×</span>
-              </button>
+              <p aria-live="polite"><strong>{summaryLabel}</strong><span className="results-separator">/</span>{arabicNumber(visibleBooks.length)} نتيجة</p>
+              <span className="display-count">عرض {arabicNumber(displayedBooks.length)} من {arabicNumber(visibleBooks.length)}</span>
+              {hasFilters && <button className="clear-filters" type="button" onClick={clearFilters}>إعادة التصفية <span aria-hidden="true">×</span></button>}
             </div>
 
-            <div className="book-grid">
-              {displayedBooks.map((book) => (
-                <BookCard key={book.id} book={book} isSaved={savedIds.includes(book.id)} onToggleSave={toggleSaved} />
-              ))}
-            </div>
+            {displayedBooks.length > 0 ? (
+              <div className="book-grid">
+                {displayedBooks.map((book) => (
+                  <BookCard key={book.id} book={book} isSaved={savedIds.includes(book.id)} onToggleSave={toggleSaved} />
+                ))}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <span className="empty-search-icon"><SearchIcon /></span>
+                <h3>{view === "saved" && savedIds.length === 0 ? "قائمة محفوظاتك فارغة" : "لم نجد نتيجة مطابقة"}</h3>
+                <p>{view === "saved" && savedIds.length === 0 ? "احفظ كتابًا بعلامة الإشارة المرجعية ليظهر هنا." : "جرّب كتابة جزء من العنوان أو امسح عوامل التصفية."}</p>
+                <button className="button button-secondary" type="button" onClick={clearFilters}>عرض كل العناوين</button>
+              </div>
+            )}
+
             {remainingBooks > 0 && (
               <div className="show-more-wrap">
-                <button className="button button-outline show-more-button" type="button" onClick={() => setVisibleCount((count) => Math.min(count + 30, visibleBooks.length))}>
-                  عرض المزيد <span>({arabicNumber(Math.min(remainingBooks, 30))} من {arabicNumber(remainingBooks)} متبقية)</span>
+                <button className="button button-secondary show-more-button" type="button" onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, visibleBooks.length))}>
+                  <span>عرض المزيد</span>
+                  <span className="show-more-count">{arabicNumber(Math.min(remainingBooks, PAGE_SIZE))} من {arabicNumber(remainingBooks)} متبقية</span>
+                  <ArrowIcon direction="down" />
                 </button>
               </div>
             )}
-            {visibleBooks.length === 0 && (
-              <div className="empty-state">
-                <span className="empty-icon" aria-hidden="true">⌕</span>
-                <h3>{view === "saved" && savedIds.length === 0 ? "لم تحفظ أي كتاب بعد" : "لم نعثر على هذا العنوان"}</h3>
-                <p>{view === "saved" && savedIds.length === 0 ? "استخدم علامة الحفظ على أي كتاب لتجده هنا لاحقًا." : "جرّب كلمة أخرى، أو امسح التصفية لعرض الكتب من جديد."}</p>
-                <button className="button button-outline" type="button" onClick={clearFilters}>عرض كل الكتب</button>
-              </div>
-            )}
-
-            <div className="catalog-footer">
-              <span className="footer-mark" aria-hidden="true">✳</span>
-              <p>اختر عنوانًا، واترك الحكاية تأخذك إلى مكانٍ آخر.</p>
-              <a className="round-arrow" href="#home" aria-label="العودة إلى أعلى الصفحة">
-                <ArrowIcon down />
-              </a>
-            </div>
           </div>
         </section>
 
         <section className="about-section" id="about" aria-labelledby="about-title">
-          <div className="shell about-layout">
-            <div className="about-mark" aria-hidden="true">
-              <div className="about-mark-circle" />
-              <span className="about-mark-star">✳</span>
-              <span className="about-mark-word">الطرانيسي</span>
-              <span className="about-mark-small">مساحةٌ للقراءة</span>
+          <div className="shell about-inner">
+            <div className="about-heading">
+              <p className="eyebrow"><span className="eyebrow-dot" /> بداية بسيطة</p>
+              <h2 id="about-title">من العنوان<br /><span>إلى القراءة.</span></h2>
             </div>
-            <div className="about-copy">
-              <p className="eyebrow eyebrow-light"><span className="eyebrow-dot" /> عن المكتبة</p>
-              <h2 id="about-title">صفحةٌ لكل عنوان،<br /><span>ورحلةٌ تبدأ بك.</span></h2>
-              <p>
-                الطرانيسي للكتب مكتبةٌ عربية تجمع العناوين في فهرسٍ واضح. لكل كتاب صفحةٌ بتفاصيله، ومنها تبدأ القراءة أو تنزيل الملف حين يكون متاحًا.
-              </p>
-              <a className="button button-light" href="#library">
-                <span>اكتشف الكتب</span>
-                <ArrowIcon down />
-              </a>
-              <span className="about-footnote">اختَر كتابك التالي على مهل.</span>
+            <div className="about-steps">
+              <article className="about-step"><span>١</span><div><h3>اعثر على كتاب</h3><p>اكتب العنوان أو تصفّح التصنيفات.</p></div></article>
+              <article className="about-step"><span>٢</span><div><h3>افتح صفحته</h3><p>راجع بيانات الملف والحجم والتصنيف.</p></div></article>
+              <article className="about-step"><span>٣</span><div><h3>اقرأ أو نزّل</h3><p>تظهر الخيارات عند إرفاق ملف الكتاب الأصلي.</p></div></article>
             </div>
           </div>
         </section>
@@ -421,16 +401,12 @@ export default function HomePage() {
 
       <footer className="site-footer">
         <div className="shell footer-inner">
-          <a className="brand footer-brand" href="#home" aria-label="الطرانيسي للكتب — إلى الأعلى">
+          <a className="brand footer-brand" href="#home">
             <BrandMark />
-            <span className="brand-copy">
-              <span className="brand-name"><strong>الطرانيسي</strong> للكتب</span>
-              <span className="brand-tagline">كتابٌ يرافق الرحلة</span>
-            </span>
+            <span className="brand-copy"><span className="brand-name"><strong>الطرانيسي</strong> للكتب</span><span className="brand-tagline">مساحة هادئة للقراءة</span></span>
           </a>
-          <p className="footer-quote">خذ كتابًا، واترك الطريق يأخذك.</p>
-          <a className="footer-top" href="#home">إلى الأعلى <span aria-hidden="true">↑</span></a>
-          <span className="copyright">© الطرانيسي للكتب</span>
+          <p>خذ وقتك. اختر عنوانك التالي.</p>
+          <a className="footer-top" href="#home">العودة للأعلى <span aria-hidden="true">↑</span></a>
         </div>
       </footer>
 
