@@ -1,10 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BOOKS, getBookById } from "../../../../lib/books.js";
-
-export function generateStaticParams() {
-  return BOOKS.map((book) => ({ slug: book.id }));
-}
+import { getBookById } from "../../../../lib/books.js";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;

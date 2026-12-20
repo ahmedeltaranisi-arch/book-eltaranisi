@@ -1,0 +1,35 @@
+.show-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 31px;
+}
+
+.show-more-button {
+  min-height: 46px;
+  gap: 12px;
+  background: #fffefa;
+  color: var(--green-deep);
+}
+
+.show-more-button span {
+  color: #8c8a80;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+@media (max-width: 520px) {
+  .show-more-wrap {
+    margin-top: 22px;
+  }
+
+  .show-more-button {
+    min-height: 42px;
+    gap: 8px;
+    padding-inline: 15px;
+    font-size: 10px;
+  }
+
+  .show-more-button span {
+    font-size: 8px;
+  }
+}

@@ -1,10 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BOOKS, getBookById } from "../../../lib/books.js";
-
-export function generateStaticParams() {
-  return BOOKS.map((book) => ({ slug: book.id }));
-}
+import { getBookById } from "../../../lib/books.js";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -50,7 +46,7 @@ export default async function BookPage({ params }) {
           <div className="book-detail-copy">
             <p className="eyebrow"><span className="eyebrow-dot" /> {book.category}</p>
             <h1 id="book-title">{book.title}</h1>
-            <p className="detail-author">بقلم <strong>{book.author}</strong></p>
+            <p className="detail-author">{book.author ? <>بقلم <strong>{book.author}</strong></> : "بيانات المؤلف غير متاحة في الفهرس"}</p>
             <p className="detail-description">{book.description}</p>
 
             <div className="book-detail-actions">
@@ -80,8 +76,8 @@ export default async function BookPage({ params }) {
 
             <dl className="book-facts">
               <div><dt>التصنيف</dt><dd>{book.category}</dd></div>
-              <div><dt>النوع</dt><dd>{book.label}</dd></div>
-              <div><dt>الكاتب</dt><dd>{book.author}</dd></div>
+              <div><dt>الصيغة والحجم</dt><dd>{book.label}</dd></div>
+              <div><dt>المؤلف</dt><dd>{book.author || "غير مذكور"}</dd></div>
             </dl>
           </div>
         </section>

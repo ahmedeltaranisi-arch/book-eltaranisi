@@ -62,7 +62,7 @@ function BookCard({ book, isSaved, onToggleSave }) {
           <span className="cover-kicker">الطرانيسي للكتب</span>
           <span className="cover-title">{book.title}</span>
           <span className="cover-rule" />
-          <span className="cover-author">{book.author}</span>
+          <span className="cover-author">{book.author || "بيانات المؤلف غير متاحة"}</span>
           <span className="cover-orbit" />
         </div>
         <div className="book-details">
@@ -71,7 +71,7 @@ function BookCard({ book, isSaved, onToggleSave }) {
             <span className="book-label">{book.label}</span>
           </div>
           <h3>{book.title}</h3>
-          <p className="book-author">بقلم {book.author}</p>
+          <p className="book-author">{book.author ? `بقلم ${book.author}` : "بيانات المؤلف غير متاحة"}</p>
           <p className="book-description">{book.description}</p>
           <span className="book-link">
             <span>عرض تفاصيل الكتاب</span>
@@ -97,6 +97,7 @@ export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState("الكل");
   const [view, setView] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
+  const [visibleCount, setVisibleCount] = useState(30);
   const [savedIds, setSavedIds] = useState([]);
   const [storageReady, setStorageReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -140,12 +141,16 @@ export default function HomePage() {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
   }, []);
 
+  useEffect(() => {
+    setVisibleCount(30);
+  }, [activeCategory, query, sortBy, view]);
+
   const visibleBooks = useMemo(() => {
     const normalizedQuery = normalizeArabic(query);
     let result = BOOKS.filter((book) => {
       const matchesCategory = activeCategory === "الكل" || book.category === activeCategory;
       const matchesView = view !== "saved" || savedIds.includes(book.id);
-      const searchableText = normalizeArabic(`${book.title} ${book.author} ${book.category} ${book.label} ${book.description}`);
+      const searchableText = normalizeArabic(`${book.title} ${book.author || ""} ${book.category} ${book.label} ${book.description}`);
       const matchesQuery = !normalizedQuery || searchableText.includes(normalizedQuery);
       return matchesCategory && matchesView && matchesQuery;
     });
@@ -153,7 +158,7 @@ export default function HomePage() {
     if (sortBy === "title") {
       result = [...result].sort((first, second) => first.title.localeCompare(second.title, "ar-EG"));
     } else if (sortBy === "author") {
-      result = [...result].sort((first, second) => first.author.localeCompare(second.author, "ar-EG"));
+      result = [...result].sort((first, second) => (first.author || "").localeCompare(second.author || "", "ar-EG"));
     }
     return result;
   }, [activeCategory, query, savedIds, sortBy, view]);
@@ -166,6 +171,8 @@ export default function HomePage() {
       : activeCategory === "الكل"
         ? "كل الكتب"
         : activeCategory;
+  const displayedBooks = visibleBooks.slice(0, visibleCount);
+  const remainingBooks = Math.max(visibleBooks.length - displayedBooks.length, 0);
 
   function showToast(message) {
     setToast(message);
@@ -298,7 +305,7 @@ export default function HomePage() {
 
             <div className="preview-notice" role="note">
               <span className="notice-icon" aria-hidden="true">i</span>
-              <p><strong>بيانات معاينة:</strong> العناوين الظاهرة أمثلة للتصميم. لإكمال الفهرس وإتاحة القراءة والتنزيل، أضف قائمة الكتب وملفاتها.</p>
+              <p><strong>الفهرس مستورد:</strong> أُدرجت {arabicNumber(BOOKS.length)} ملفات فريدة من سجل التصدير. ملفات الكتب نفسها غير مرفقة هنا، لذلك ستُفعّل القراءة والتنزيل بعد إضافة الملفات.</p>
             </div>
 
             <div className="catalog-toolbar">
@@ -358,10 +365,17 @@ export default function HomePage() {
             </div>
 
             <div className="book-grid">
-              {visibleBooks.map((book) => (
+              {displayedBooks.map((book) => (
                 <BookCard key={book.id} book={book} isSaved={savedIds.includes(book.id)} onToggleSave={toggleSaved} />
               ))}
             </div>
+            {remainingBooks > 0 && (
+              <div className="show-more-wrap">
+                <button className="button button-outline show-more-button" type="button" onClick={() => setVisibleCount((count) => Math.min(count + 30, visibleBooks.length))}>
+                  عرض المزيد <span>({arabicNumber(Math.min(remainingBooks, 30))} من {arabicNumber(remainingBooks)} متبقية)</span>
+                </button>
+              </div>
+            )}
             {visibleBooks.length === 0 && (
               <div className="empty-state">
                 <span className="empty-icon" aria-hidden="true">⌕</span>

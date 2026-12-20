@@ -1,5 +1,6 @@
 import "./globals.css";
 import "./books.css";
+import "./catalog.css";
 
 export const metadata = {
   title: "الطرانيسي للكتب — كتابٌ يرافق الرحلة",
