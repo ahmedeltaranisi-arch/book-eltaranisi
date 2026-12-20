@@ -963,6 +963,14 @@ select:focus-visible {
   box-shadow: 0 17px 36px rgba(41, 45, 39, 0.09);
 }
 
+.book-card-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+}
+
 .book-cover {
   position: relative;
   display: flex;
@@ -2038,10 +2046,15 @@ select:focus-visible {
   }
 
   .book-card {
+    display: block;
+    border-radius: 12px;
+  }
+
+  .book-card-main {
     display: grid;
+    min-height: 215px;
     grid-template-columns: minmax(118px, 0.78fr) minmax(0, 1.22fr);
     align-items: stretch;
-    border-radius: 12px;
   }
 
   .book-cover {

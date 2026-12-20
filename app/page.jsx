@@ -1,104 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BOOKS, CATEGORIES } from "../lib/books.js";
 
-const BOT_URL = "https://t.me/moroor_abir_bot";
-
-// بيانات معاينة لتجربة الواجهة فقط؛ تُستبدل بفهرس البوت بعد استيراده.
-const BOOKS = [
-  {
-    id: "al-ayyam",
-    title: "الأيام",
-    author: "طه حسين",
-    category: "سيرة",
-    label: "سيرة ذاتية",
-    description: "يستعيد طه حسين طفولته ورحلته الأولى في طلب المعرفة، بلغةٍ نابضة بالتفاصيل.",
-    cover: "cover-olive",
-    symbol: "٠١",
-  },
-  {
-    id: "hayy-bin-yaqzan",
-    title: "حيّ بن يقظان",
-    author: "ابن طفيل",
-    category: "فلسفة",
-    label: "رحلة فكرية",
-    description: "تأملٌ في رحلة عقلٍ ينمو وحده، ويكتشف أسئلته عن الإنسان والكون والمعرفة.",
-    cover: "cover-sand",
-    symbol: "✳",
-  },
-  {
-    id: "risalat-al-ghufran",
-    title: "رسالة الغفران",
-    author: "أبو العلاء المعرّي",
-    category: "أدب",
-    label: "أدب عربي",
-    description: "رحلةٌ تخيّلية ثرية باللغة والخيال، تتنقّل بين الشعراء وأسئلة الأدب والحياة.",
-    cover: "cover-wine",
-    symbol: "٠٣",
-  },
-  {
-    id: "kalila-wa-dimna",
-    title: "كليلة ودمنة",
-    author: "ابن المقفّع",
-    category: "تراث",
-    label: "حكايات تراثية",
-    description: "حكايات على ألسنة الحيوان، تحمل في طيّاتها حكمةً في الأخلاق وتدبير الشأن.",
-    cover: "cover-blue",
-    symbol: "❧",
-  },
-  {
-    id: "al-nazarat",
-    title: "النظرات",
-    author: "مصطفى لطفي المنفلوطي",
-    category: "أدب",
-    label: "مقالات وخواطر",
-    description: "خواطر ومقالات أدبية تقترب من النفس والحياة بلغةٍ وجدانية رقيقة.",
-    cover: "cover-rose",
-    symbol: "٠٥",
-  },
-  {
-    id: "rasail-al-ahzan",
-    title: "رسائل الأحزان",
-    author: "مصطفى صادق الرافعي",
-    category: "أدب",
-    label: "نثر أدبي",
-    description: "نصوص وجدانية تتأمل الحب واللغة والروح، في أسلوب الرافعي الشاعري.",
-    cover: "cover-clay",
-    symbol: "✧",
-  },
-  {
-    id: "al-aghani",
-    title: "الأغاني",
-    author: "أبو الفرج الأصفهاني",
-    category: "تراث",
-    label: "موسوعة تراثية",
-    description: "أخبار الشعراء والرواة والغناء العربي في موسوعةٍ واسعة من الحكايات.",
-    cover: "cover-ink",
-    symbol: "٠٧",
-  },
-  {
-    id: "diwan-al-mutannabi",
-    title: "ديوان المتنبّي",
-    author: "أبو الطيّب المتنبّي",
-    category: "شعر",
-    label: "ديوان شعر",
-    description: "قصائد شاعرٍ تركت أبياتها أثرًا راسخًا في الذاكرة العربية.",
-    cover: "cover-lilac",
-    symbol: "✳",
-  },
-  {
-    id: "al-muqaddimah",
-    title: "المقدّمة",
-    author: "عبد الرحمن بن خلدون",
-    category: "تاريخ وفكر",
-    label: "فكر وتاريخ",
-    description: "قراءة تأسيسية في العمران والدولة وتحولات المجتمعات عبر الزمن.",
-    cover: "cover-moss",
-    symbol: "٠٩",
-  },
-];
-
-const CATEGORIES = ["الكل", ...new Set(BOOKS.map((book) => book.category))];
 const STORAGE_KEY = "eltaranisi-saved-books";
 
 function arabicNumber(value) {
@@ -132,7 +37,7 @@ function BrandMark() {
   );
 }
 
-function ExternalArrow({ down = false }) {
+function ArrowIcon({ down = false }) {
   return (
     <svg viewBox="0 0 20 20" aria-hidden="true" className={down ? "arrow-icon arrow-down" : "arrow-icon"}>
       {down ? <path d="M10 4v12M5.5 11.5 10 16l4.5-4.5" /> : <path d="M5 15 15 5M6 5h9v9" />}
@@ -151,14 +56,29 @@ function BookmarkIcon({ filled = false }) {
 function BookCard({ book, isSaved, onToggleSave }) {
   return (
     <article className="book-card">
-      <div className={`book-cover ${book.cover}`} aria-hidden="true">
-        <span className="cover-index">{book.symbol}</span>
-        <span className="cover-kicker">الطرانيسي للكتب</span>
-        <span className="cover-title">{book.title}</span>
-        <span className="cover-rule" />
-        <span className="cover-author">{book.author}</span>
-        <span className="cover-orbit" />
-      </div>
+      <Link className="book-card-main" href={`/books/${book.id}`} aria-label={`افتح صفحة كتاب ${book.title}`}>
+        <div className={`book-cover ${book.cover}`} aria-hidden="true">
+          <span className="cover-index">{book.symbol}</span>
+          <span className="cover-kicker">الطرانيسي للكتب</span>
+          <span className="cover-title">{book.title}</span>
+          <span className="cover-rule" />
+          <span className="cover-author">{book.author}</span>
+          <span className="cover-orbit" />
+        </div>
+        <div className="book-details">
+          <div className="book-meta">
+            <span className="book-category">{book.category}</span>
+            <span className="book-label">{book.label}</span>
+          </div>
+          <h3>{book.title}</h3>
+          <p className="book-author">بقلم {book.author}</p>
+          <p className="book-description">{book.description}</p>
+          <span className="book-link">
+            <span>عرض تفاصيل الكتاب</span>
+            <ArrowIcon />
+          </span>
+        </div>
+      </Link>
       <button
         className={`save-button${isSaved ? " is-saved" : ""}`}
         type="button"
@@ -168,19 +88,6 @@ function BookCard({ book, isSaved, onToggleSave }) {
       >
         <BookmarkIcon filled={isSaved} />
       </button>
-      <div className="book-details">
-        <div className="book-meta">
-          <span className="book-category">{book.category}</span>
-          <span className="book-label">{book.label}</span>
-        </div>
-        <h3>{book.title}</h3>
-        <p className="book-author">بقلم {book.author}</p>
-        <p className="book-description">{book.description}</p>
-        <a className="book-link" href={BOT_URL} target="_blank" rel="noreferrer">
-          <span>تابع في البوت</span>
-          <ExternalArrow />
-        </a>
-      </div>
     </article>
   );
 }
@@ -311,13 +218,12 @@ export default function HomePage() {
 
           <nav className={`main-nav${menuOpen ? " is-open" : ""}`} id="main-nav" aria-label="القائمة الرئيسية">
             <a href="#library" onClick={closeMenu}>المكتبة</a>
-            <a href="#about" onClick={closeMenu}>عن الفكرة</a>
-            <a href={BOT_URL} target="_blank" rel="noreferrer" onClick={closeMenu}>بوت عابر</a>
+            <a href="#about" onClick={closeMenu}>عن المكتبة</a>
           </nav>
 
-          <a className="button button-small button-ink header-cta" href={BOT_URL} target="_blank" rel="noreferrer">
-            <span>افتح البوت</span>
-            <ExternalArrow />
+          <a className="button button-small button-ink header-cta" href="#library">
+            <span>تصفّح الكتب</span>
+            <ArrowIcon down />
           </a>
         </div>
       </header>
@@ -326,29 +232,28 @@ export default function HomePage() {
         <section className="hero" id="home" aria-labelledby="hero-title">
           <div className="shell hero-layout">
             <div className="hero-copy">
-              <p className="eyebrow"><span className="eyebrow-dot" /> مساحةٌ للقراءة على الطريق</p>
+              <p className="eyebrow"><span className="eyebrow-dot" /> مكتبةٌ على مقاس رحلتك</p>
               <h1 id="hero-title">
-                <span>أنتَ في الدّنيا عابرٌ،</span>
-                <span>وعابرُ السّبيلِ</span>
-                <span className="title-accent">لا يَتَوَطَّن.</span>
+                <span>افتح صفحةً،</span>
+                <span>واكتشف <span className="title-accent">عالمًا.</span></span>
               </h1>
               <p className="hero-description">
-                لكنّ كتابًا جيّدًا يعرف كيف يرافق الطريق. تصفّح الفهرس، اعثر على حكايتك القادمة، وتابع الرحلة من بوت عابر.
+                ابحث بين العناوين، افتح صفحة كتابك، ثم اقرأه مباشرةً أو نزّله لتصحب كلماتِه أينما ذهبت.
               </p>
               <div className="hero-actions">
                 <a className="button button-ink" href="#library">
-                  <span>تصفّح الكتب</span>
-                  <ExternalArrow down />
+                  <span>تصفّح المكتبة</span>
+                  <ArrowIcon down />
                 </a>
                 <a className="text-link" href="#about">عن المكتبة <span aria-hidden="true">←</span></a>
               </div>
               <div className="hero-caption">
                 <span className="caption-rule" />
-                <span>«كلّ كتابٍ طريقٌ صغير إلى مكانٍ آخر.»</span>
+                <span>«كتابٌ جيّد، ووقتٌ يخصّك.»</span>
               </div>
             </div>
 
-            <div className="hero-art" role="img" aria-label="رسم تجريدي لكتب مفتوحة على الطريق">
+            <div className="hero-art" role="img" aria-label="رسم تجريدي لكتابين على رف هادئ">
               <div className="art-orbit orbit-one" />
               <div className="art-orbit orbit-two" />
               <span className="art-spark spark-one">✳</span>
@@ -369,7 +274,7 @@ export default function HomePage() {
               </div>
               <div className="art-note">
                 <span className="art-note-icon" aria-hidden="true">✦</span>
-                <span>للرحّالة<br />بين السطور</span>
+                <span>عالمٌ كامل<br />بين الغلافين</span>
               </div>
               <span className="art-side-note">حكايةٌ • فكرةٌ • أثر</span>
             </div>
@@ -383,17 +288,17 @@ export default function HomePage() {
               <div>
                 <p className="eyebrow"><span className="eyebrow-dot" /> ابدأ من هنا</p>
                 <h2 id="library-title">رفوفٌ تنتظر <span>خطوتك.</span></h2>
-                <p className="section-intro">ابحث بالعنوان أو الكاتب، ثم اختر ما يرافق رحلتك القادمة.</p>
+                <p className="section-intro">ابحث بالعنوان أو الكاتب، ثم افتح صفحة الكتاب للقراءة أو التنزيل.</p>
               </div>
               <div className="library-count" aria-live="polite">
                 <span className="count-number">{arabicNumber(BOOKS.length).padStart(2, "٠")}</span>
-                <span>عنوانًا<br />في المعاينة</span>
+                <span>عنوانًا<br />في الفهرس</span>
               </div>
             </div>
 
             <div className="preview-notice" role="note">
               <span className="notice-icon" aria-hidden="true">i</span>
-              <p><strong>نسخة تصميم تجريبية:</strong> العناوين الظاهرة أمثلة لعرض شكل المكتبة، وتُستبدل بفهرس كتب البوت عند توافر قائمته.</p>
+              <p><strong>بيانات معاينة:</strong> العناوين الظاهرة أمثلة للتصميم. لإكمال الفهرس وإتاحة القراءة والتنزيل، أضف قائمة الكتب وملفاتها.</p>
             </div>
 
             <div className="catalog-toolbar">
@@ -468,9 +373,9 @@ export default function HomePage() {
 
             <div className="catalog-footer">
               <span className="footer-mark" aria-hidden="true">✳</span>
-              <p>لم تجد ما تبحث عنه؟ قد تكون رحلتك التالية <a href={BOT_URL} target="_blank" rel="noreferrer">في البوت مباشرةً</a>.</p>
-              <a className="round-arrow" href={BOT_URL} target="_blank" rel="noreferrer" aria-label="افتح بوت عابر">
-                <ExternalArrow />
+              <p>اختر عنوانًا، واترك الحكاية تأخذك إلى مكانٍ آخر.</p>
+              <a className="round-arrow" href="#home" aria-label="العودة إلى أعلى الصفحة">
+                <ArrowIcon down />
               </a>
             </div>
           </div>
@@ -482,19 +387,19 @@ export default function HomePage() {
               <div className="about-mark-circle" />
               <span className="about-mark-star">✳</span>
               <span className="about-mark-word">الطرانيسي</span>
-              <span className="about-mark-small">مكتبةٌ على الطريق</span>
+              <span className="about-mark-small">مساحةٌ للقراءة</span>
             </div>
             <div className="about-copy">
-              <p className="eyebrow eyebrow-light"><span className="eyebrow-dot" /> عن الفكرة</p>
-              <h2 id="about-title">من البوت إلى الرفّ،<br /><span>ومن الرفّ إليك.</span></h2>
+              <p className="eyebrow eyebrow-light"><span className="eyebrow-dot" /> عن المكتبة</p>
+              <h2 id="about-title">صفحةٌ لكل عنوان،<br /><span>ورحلةٌ تبدأ بك.</span></h2>
               <p>
-                الطرانيسي للكتب مساحةٌ ترتّب عناوين الكتب التي يشاركها بوت «أنتَ في الدّنيا عابرٌ» في فهرسٍ سهل التصفّح. ابحث، اكتشف، ثم تابع طريقك إلى المصدر.
+                الطرانيسي للكتب مكتبةٌ عربية تجمع العناوين في فهرسٍ واضح. لكل كتاب صفحةٌ بتفاصيله، ومنها تبدأ القراءة أو تنزيل الملف حين يكون متاحًا.
               </p>
-              <a className="button button-light" href={BOT_URL} target="_blank" rel="noreferrer">
-                <span>زور البوت على تيليجرام</span>
-                <ExternalArrow />
+              <a className="button button-light" href="#library">
+                <span>اكتشف الكتب</span>
+                <ArrowIcon down />
               </a>
-              <span className="about-footnote">«وعابرُ السّبيلِ لا يَتَوَطَّن.»</span>
+              <span className="about-footnote">اختَر كتابك التالي على مهل.</span>
             </div>
           </div>
         </section>
