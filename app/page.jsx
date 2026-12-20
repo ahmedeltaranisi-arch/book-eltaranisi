@@ -305,7 +305,7 @@ export default function HomePage() {
 
             <div className="preview-notice" role="note">
               <span className="notice-icon" aria-hidden="true">i</span>
-              <p><strong>الفهرس مستورد:</strong> أُدرجت {arabicNumber(BOOKS.length)} ملفات فريدة من سجل التصدير. ملفات الكتب نفسها غير مرفقة هنا، لذلك ستُفعّل القراءة والتنزيل بعد إضافة الملفات.</p>
+              <p><strong>الفهرس مستورد:</strong> يضم {arabicNumber(BOOKS.length)} سجلًّا بعد إزالة التكرارات المطابقة من التصدير. ملفات الكتب نفسها غير مرفقة هنا، لذلك ستُفعّل القراءة والتنزيل بعد إضافة الملفات الفعلية.</p>
             </div>
 
             <div className="catalog-toolbar">
